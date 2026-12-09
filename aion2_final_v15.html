@@ -2755,7 +2755,7 @@ html,body{width:100% !important;max-width:100% !important;overflow-x:hidden !imp
         <div class="weekly-head">
           <div>
             <div class="section-title" style="margin-bottom:4px">숙제 현황</div>
-            <div class="small muted">사명은 매일 05시 초기화 · 슈고는 매일 05시 +2 충전 · 원정/초월 큐브와 도움은 매주 수요일 05시 초기화 · 원정 120 / 초월 120·160 · 성역 160</div>
+            <div class="small muted">사명은 매일 05시 초기화 · 슈고는 매일 05시 +2 충전 · 원정/초월 큐브와 도움은 매주 수요일 05시 초기화 · 원정 120 / 초월 120·160 · 성역 오드 소모 없음</div>
           </div>
           <div class="legend">좌클릭/버튼: 차감 · 우클릭: 복구</div>
         </div>
@@ -2850,10 +2850,10 @@ const TRANSCEND_160_ODE_COST = 160;
 function isExpeditionOrTranscendName(name){ return name === EXPEDITION_NAME || name === TRANSCEND_NAME; }
 const BATTLEFIELD_NAME = '⚔️전장 (승리)';
 const BATTLEFIELD_MAX = 3;
-const SANCTUARY_ODE_COST = 160;
+const SANCTUARY_ODE_COST = 0;
 const SANCTUARY_NAME = '⚔️성역⚔️';
 const SANCTUARY_BOSS_NAMES = ['⚔️루드라','⚔️침식','⚔️무스펠','⚔️비탄'];
-const ODE_LINKED_TASK_NAMES = [SANCTUARY_NAME];
+const ODE_LINKED_TASK_NAMES = []; // 성역 오드 연동 해제
 const ODE_CRAFT_LEGACY_NAME = '🛠️오드제작';
 const ODE_CRAFT_NAME = '🛠️오드';
 const ODE_CRAFT_PURCHASE_MAX = 4;
@@ -4194,6 +4194,7 @@ function adjustOdeForTaskMode(taskId, mode, diff){
   const odeTask = getLinkedOdeTaskForTask(taskId);
   if(!task || !odeTask) return;
   const cost = getOdeCostForTaskMode(task, mode);
+  if(cost <= 0) return;
   const amount = cost * Math.abs(diff);
   if(diff > 0){
     applyOdeDelta(odeTask, -amount);
@@ -4344,10 +4345,8 @@ function changeSanctuaryBossCount(taskId, bossIndex, delta){
   syncSanctuaryTask(t);
   const boss = t.bosses[bossIndex];
   if(!boss) return;
-  const prevTotal = t.rewardCurrent;
   boss.current = clamp((Number(boss.current) || 0) + delta, 0, boss.max || 1);
   syncSanctuaryTask(t);
-  applyLinkedOdeDeltaForTask(taskId, 'rewardCurrent', t.rewardCurrent - prevTotal);
   saveState(); renderTable();
 }
 function changeSanctuaryBossByContext(event, taskId, bossIndex, delta){
@@ -4364,20 +4363,16 @@ function setSanctuaryBossCount(taskId, bossIndex){
   if(v === null) return;
   const num = Number(v);
   if(Number.isNaN(num)){ alert('숫자만 입력해주세요.'); return; }
-  const prevTotal = t.rewardCurrent;
   boss.current = clamp(num, 0, boss.max || 1);
   syncSanctuaryTask(t);
-  applyLinkedOdeDeltaForTask(taskId, 'rewardCurrent', t.rewardCurrent - prevTotal);
   saveState(); renderTable();
 }
 function completeSanctuaryTask(taskId, checked){
   const t = findTask(taskId);
   if(!t || t.name !== SANCTUARY_NAME) return;
   syncSanctuaryTask(t);
-  const prevTotal = t.rewardCurrent;
   t.bosses.forEach(b => { b.current = checked ? 0 : (b.max || 1); });
   syncSanctuaryTask(t);
-  applyLinkedOdeDeltaForTask(taskId, 'rewardCurrent', t.rewardCurrent - prevTotal);
   saveState(); renderTable();
 }
 
@@ -5368,7 +5363,7 @@ function renderCell(character, taskName){
             ${t.bosses.map((boss, idx) => {
               const rewardCls = getMiniClass(boss.current, boss.max);
               return `
-                <div class="sanctuary-boss" title="${escapeHtml(boss.name)} · 160 오드">
+                <div class="sanctuary-boss" title="${escapeHtml(boss.name)} · 오드 소모 없음">
                   <span class="sanctuary-boss-name">${escapeHtml(boss.name.replace('⚔️','').replace('⚔️',''))}</span>
                   <div class="cube${rewardCls}" onclick="changeSanctuaryBossCount('${t.id}',${idx},-1)" oncontextmenu="changeSanctuaryBossByContext(event,'${t.id}',${idx},1)" ondblclick="setSanctuaryBossCount('${t.id}',${idx})">
                     ${boss.current}/${boss.max}
